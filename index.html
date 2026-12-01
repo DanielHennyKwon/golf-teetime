@@ -242,7 +242,8 @@ const naverOf = n => "https://m.search.naver.com/search.naver?query="+encodeURIC
 const telOf = n => (meta[n]||{}).tel || TEL[n] || info(n).tel;
 const dialOf = t => t.split(/[\/~,]/)[0].replace(/[^0-9+]/g,"");
 const urlOf = n => (meta[n]||{}).url || info(n).book;  // 자체 홈페이지 없으면 ""
-const naverBook = n => "https://m.search.naver.com/search.naver?query="+encodeURIComponent(/(CC|GC)$/i.test(n.trim()) ? n.trim() : n.trim()+(/[A-Za-z0-9]$/.test(n.trim()) ? " CC" : "CC"));
+const ccName = n => { n = n.trim(); return /(CC|GC)$/i.test(n) ? n : n+(/[A-Za-z0-9]$/.test(n) ? " CC" : "CC"); };
+const naverBook = n => "https://m.search.naver.com/search.naver?query="+encodeURIComponent(ccName(n));
 function toolHTML(c){
   const n = c.name, msg = toolMsg ? `<p class="msg">${esc(toolMsg)}</p>` : "";
   if (tool==="tel") { const t = telOf(n);
@@ -250,7 +251,7 @@ function toolHTML(c){
       ? `<div class="telno">${esc(t)}</div><div class="row"><a class="btn go" href="tel:${esc(dialOf(t))}">통화하기</a><button type="button" data-act="editTel">번호 바꾸기</button></div>`
       : `<p class="note" style="margin:0 0 8px">등록된 예약 전화번호가 없습니다. 한 번 저장하면 다음부터 바로 보입니다.</p>`)
       + `<form class="row" data-form="tel" ${t?"hidden":""}><input name="tel" inputmode="tel" placeholder="예: 054-000-0000" value="${esc(t)}" style="flex:1 1 160px" aria-label="예약 전화번호"><button type="submit">저장</button>
-         <a class="btn" href="https://search.naver.com/search.naver?query=${encodeURIComponent(n+" 예약 전화번호")}" target="_blank" rel="noopener">번호 찾기 ↗</a></form>${msg}</div>`; }
+         <a class="btn" href="https://search.naver.com/search.naver?query=${encodeURIComponent(ccName(n)+" 예약 전화번호")}" target="_blank" rel="noopener">번호 찾기 ↗</a></form>${msg}</div>`; }
   if (tool==="book") { const u = urlOf(n);
     const go = u
       ? `<div class="row"><a class="btn go" href="${esc(u)}" target="_blank" rel="noopener">${(meta[n]||{}).url || BOOK[n] ? "골프장 예약 페이지 열기" : "골프장 홈페이지 열기 (예약 메뉴)"} ↗</a><button type="button" data-act="editUrl">주소 바꾸기</button></div>`
