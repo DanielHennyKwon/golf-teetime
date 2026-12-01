@@ -167,14 +167,11 @@ const info = name => { const d = DIR.find(x=>x.name===name) || {};
 /* 실제 빈 시간 자료: 수집기가 골프장 홈페이지(필요하면 로그인 후)에서 읽어 slots/<골프장>.json 으로 올립니다.
    형식: {"updated":"2026-12-01T12:00:00+09:00","slots":[{"date":"2026-12-03","time":"07:10","course":"동코스","part":"1부","fee":19,"players":4}]}
    파일이 없으면 "알 수 없음"으로 두고 시간을 표시하지 않습니다. */
-const feeds = {};
-async function loadFeed(name){
-  if (name in feeds) return feeds[name];
-  try { const r = await fetch("slots/"+encodeURIComponent(name)+".json", {cache:"no-store"});
-    feeds[name] = r.ok ? await r.json() : null; }
-  catch(e){ feeds[name] = null; }
-  return feeds[name];
-}
+// 앱을 여는 순간 전체 빈 시간 자료(slots/all.json)를 한 번에 받아 두고, 골프장을 고르면 기다림 없이 바로 보여 줍니다.
+// 형식: {"updated":"...","courses":{"골프장 이름":{"updated":"...","slots":[...]}}}
+let ALL = {};
+const allReady = fetch("slots/all.json", {cache:"no-store"}).then(r => r.ok ? r.json() : {}).then(j => { ALL = j.courses || {}; }).catch(()=>{});
+async function loadFeed(name){ await allReady; return ALL[name] || null; }
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
