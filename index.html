@@ -235,7 +235,7 @@ const naverOf = n => "https://m.search.naver.com/search.naver?query="+encodeURIC
 const telOf = n => (meta[n]||{}).tel || TEL[n] || info(n).tel;
 const dialOf = t => t.split(/[\/~,]/)[0].replace(/[^0-9+]/g,"");
 const urlOf = n => (meta[n]||{}).url || info(n).book;  // 자체 홈페이지 없으면 ""
-const naverBook = n => "https://m.search.naver.com/search.naver?query="+encodeURIComponent(n+" 골프 예약");
+const naverBook = n => "https://m.search.naver.com/search.naver?query="+encodeURIComponent(n);
 function toolHTML(c){
   const n = c.name, msg = toolMsg ? `<p class="msg">${esc(toolMsg)}</p>` : "";
   if (tool==="tel") { const t = telOf(n);
