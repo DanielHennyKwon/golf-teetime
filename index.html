@@ -22,6 +22,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1711);--ink:light-dark(#10231a,#e8f1ec);--mute:light-dark(#5d6f66,#9db3a7);--green:light-dark(#0b6b3a,#3fbf7a);--green2:light-dark(#e3f2e9,#15301f);--sand:light-dark(#e9d8a6,#5a4c26);--red:#d7263d;--line:light-dark(#d8e3dc,#24382c);--card:light-dark(#f7faf8,#122219)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:20px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
@@ -71,6 +72,12 @@ label.l{display:block;font-size:14px;font-weight:600;margin:0 0 4px}
 .course{border-top:3px solid var(--ink);padding-top:10px;margin-bottom:22px}
 .chead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .chead b{font-size:18px}
+.tbtns{display:flex;gap:6px;flex-wrap:wrap}
+.tbtns button[aria-expanded=true]{outline:3px solid var(--sand)}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:4px 0 10px}
+.tool .row{margin-top:8px}
+.telno{font-weight:800;font-size:28px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.cred{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 28px}
 .slot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .t{font-weight:800;font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
@@ -152,6 +159,7 @@ details.panel summary{font-weight:800;font-size:17px;padding:12px 0;cursor:point
 <script>
 {
 const DIR = window.GOLF_COURSES || [];
+const TEL = {};  // 확인된 번호만 넣습니다. 나머지는 직접 저장
 const BOOK = {"경주CC":"https://www.kyongjugolf.co.kr/Reservation/Reservation.aspx"};
 const info = name => { const d = DIR.find(x=>x.name===name) || {};
   return {name, region: d.sido ? d.sido+" "+d.sgg : "직접 추가", type: d.type || "",
@@ -253,6 +261,37 @@ async function renderDays(){
   }).join("");
 }
 
+/* 골프장별 전화번호·예약 주소 (비밀 아님, 이 기기에 저장) */
+let meta = {}; try { meta = JSON.parse(store.get("teeMeta") || "{}"); } catch(e){}
+const saveMeta = ()=> store.set("teeMeta", JSON.stringify(meta));
+let tool = "", toolMsg = "";
+const telOf = n => (meta[n]||{}).tel || TEL[n] || "";
+const urlOf = n => (meta[n]||{}).url || info(n).book;
+function toolHTML(c){
+  const n = c.name, msg = toolMsg ? `<p class="msg">${esc(toolMsg)}</p>` : "";
+  if (tool==="tel") { const t = telOf(n);
+    return `<div class="tool">` + (t
+      ? `<div class="telno">${esc(t)}</div><div class="row"><a class="btn go" href="tel:${esc(t.replace(/[^0-9+]/g,""))}">통화하기</a><button type="button" data-act="editTel">번호 바꾸기</button></div>`
+      : `<p class="note" style="margin:0 0 8px">등록된 예약 전화번호가 없습니다. 한 번 저장하면 다음부터 바로 보입니다.</p>`)
+      + `<form class="row" data-form="tel" ${t?"hidden":""}><input name="tel" inputmode="tel" placeholder="예: 054-000-0000" value="${esc(t)}" style="flex:1 1 160px" aria-label="예약 전화번호"><button type="submit">저장</button>
+         <a class="btn" href="https://search.naver.com/search.naver?query=${encodeURIComponent(n+" 예약 전화번호")}" target="_blank" rel="noopener">번호 찾기 ↗</a></form>${msg}</div>`; }
+  if (tool==="book") { const u = urlOf(n), acc = accounts.find(a=>a.course===n), has = !!store.get("teeVault");
+    let cred;
+    if (acc) cred = `<p class="note" style="margin:0 0 6px">저장된 계정입니다. 복사한 뒤 예약 페이지 로그인 칸에 붙여넣으세요.</p>
+      <div class="cred"><span>아이디 <b>${esc(acc.id)}</b></span><button type="button" data-copy="id">아이디 복사</button></div>
+      <div class="cred"><span>비밀번호 <b>●●●●●●</b></span><button type="button" data-copy="pw">비밀번호 복사</button></div>`;
+    else if (has && !key) cred = `<form class="row" data-form="unlock"><input name="pin" type="password" inputmode="numeric" placeholder="잠금 PIN" style="flex:1 1 140px" aria-label="잠금 PIN"><button type="submit">아이디·비번 불러오기</button></form>`;
+    else cred = `<form data-form="acc"><p class="note" style="margin:0 0 6px">이 골프장 아이디와 비밀번호를 저장해 두면 다음부터 바로 불러옵니다.</p>
+      <div class="grid2" style="margin-top:0">${key?"":`<input name="pin" type="password" inputmode="numeric" minlength="4" placeholder="${has?"잠금 PIN":"새 잠금 PIN (4자리 이상)"}" aria-label="잠금 PIN" required>`}
+      <input name="id" placeholder="아이디" autocomplete="username" aria-label="아이디" required><input name="pw" type="password" placeholder="비밀번호" autocomplete="current-password" aria-label="비밀번호" required></div>
+      <div class="row"><button type="submit">암호화해서 저장</button></div></form>`;
+    return `<div class="tool">${cred}<div class="row"><a class="btn go" href="${esc(u)}" target="_blank" rel="noopener">예약 홈페이지 열기 ↗</a><button type="button" data-act="editUrl">주소 바꾸기</button></div>
+      <form class="row" data-form="url" hidden><input name="url" type="url" value="${esc(u)}" style="flex:1 1 220px" aria-label="예약 페이지 주소"><button type="submit">저장</button></form>${msg}</div>`; }
+  return "";
+}
+function renderTool(){ const c = info(picked[0]||""); const box = $("toolBox"); if (box) box.innerHTML = toolHTML(c);
+  document.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-expanded", b.dataset.tool===tool)); }
+
 async function renderList(){
   const d = dates[sel];
   $("dayTitle").textContent = `${d.getMonth()+1}월 ${d.getDate()}일 (${DW[d.getDay()]}) 빈 티타임`;
@@ -266,7 +305,9 @@ async function renderList(){
           <span class="info"><b>${esc(x.course)}</b> · ${esc(x.part)} · ${esc(x.players)}인</span><span class="fee">${esc(x.fee)}만원</span></div>`).join("") + `</div>`
       : `<div class="empty">이 시간대에는 빈 티타임이 없습니다.</div>`;
     return `<div class="course"><div class="chead"><span><b>${esc(c.name)}</b> <span class="meta">${esc(c.region)}</span></span>
-      <a class="btn go" href="${esc(c.book)}" target="_blank" rel="noopener">예약하러 가기 ↗</a></div>${body}</div>`;
+      <span class="tbtns"><button type="button" data-tool="tel" aria-expanded="${tool==="tel"}">☎ 예약전화</button>
+      <button type="button" class="go" data-tool="book" aria-expanded="${tool==="book"}">예약 페이지</button></span></div>
+      <div id="toolBox">${toolHTML(c)}</div>${body}</div>`;
   }).join("");
 }
 
@@ -289,7 +330,7 @@ function renderTimes(){
 }
 function render(){ renderPicker(); renderTimes(); renderAccounts(); }
 
-function choose(n){ picked = n ? [n] : []; sel = 0; savePicked(); render(); }
+function choose(n){ picked = n ? [n] : []; sel = 0; tool = ""; toolMsg = ""; savePicked(); render(); }
 
 $("sido").addEventListener("change", e=>{ fsido = e.target.value; store.set("teeSido", fsido); renderPicker(); });
 $("gc").addEventListener("click", e=>{ const b = e.target.closest("[data-gc]"); if (!b) return; choose(b.dataset.gc);
@@ -299,6 +340,30 @@ $("customForm").addEventListener("submit", e=>{ e.preventDefault(); const n = $(
 $("days").addEventListener("click", e=>{ const b = e.target.closest(".day"); if(!b) return; sel = +b.dataset.i; renderDays(); renderList(); });
 $("parts").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(!b) return; part = b.dataset.p;
   document.querySelectorAll("#parts .chip").forEach(c=>c.setAttribute("aria-pressed", c===b)); renderTimes(); });
+$("list").addEventListener("click", async e=>{
+  const n = picked[0]; if (!n) return;
+  const t = e.target.closest("[data-tool]");
+  if (t) { tool = tool===t.dataset.tool ? "" : t.dataset.tool; toolMsg = ""; renderTool(); return; }
+  const a = e.target.closest("[data-act]");
+  if (a) { const f = $("toolBox").querySelector(a.dataset.act==="editTel" ? '[data-form="tel"]' : '[data-form="url"]'); if (f) f.hidden = !f.hidden; return; }
+  const cp = e.target.closest("[data-copy]");
+  if (cp) { const acc = accounts.find(x=>x.course===n); if (!acc) return;
+    try { await navigator.clipboard.writeText(cp.dataset.copy==="id" ? acc.id : acc.pw); toolMsg = (cp.dataset.copy==="id"?"아이디":"비밀번호")+"를 복사했습니다. 예약 페이지에 붙여넣으세요."; }
+    catch(err){ toolMsg = cp.dataset.copy==="id" ? "복사가 안 되어 아이디를 보여 드립니다: "+acc.id : "이 화면에서는 복사가 막혀 있습니다. 앱 주소에서 열어 주세요."; }
+    renderTool(); }
+});
+$("list").addEventListener("submit", async e=>{
+  const f = e.target.closest("[data-form]"); if (!f) return; e.preventDefault();
+  const n = picked[0], v = k => (f.elements[k]||{}).value || "";
+  try {
+    if (f.dataset.form==="tel") { meta[n] = {...meta[n], tel: v("tel").trim()}; saveMeta(); toolMsg = "전화번호를 저장했습니다."; }
+    if (f.dataset.form==="url") { meta[n] = {...meta[n], url: v("url").trim()}; saveMeta(); toolMsg = "예약 주소를 저장했습니다."; }
+    if (f.dataset.form==="unlock") { await unlock(v("pin")); toolMsg = accounts.some(a=>a.course===n) ? "계정을 불러왔습니다." : "이 골프장에 저장된 계정이 없습니다."; }
+    if (f.dataset.form==="acc") { if (!key) await unlock(v("pin"));
+      accounts = accounts.filter(x=>x.course!==n).concat({course:n, id:v("id").trim(), pw:v("pw")}); await save(); toolMsg = "암호화해서 저장했습니다."; }
+  } catch(err){ toolMsg = "PIN이 맞지 않습니다."; }
+  renderTool(); renderAccounts();
+});
 $("pinForm").addEventListener("submit", async e=>{ e.preventDefault();
   try { $("pinMsg").className="msg"; $("pinMsg").textContent = await unlock($("pin").value); $("pin").value=""; renderAccounts(); }
   catch(err){ $("pinMsg").className="msg err"; $("pinMsg").textContent = "PIN이 맞지 않습니다."; } });
