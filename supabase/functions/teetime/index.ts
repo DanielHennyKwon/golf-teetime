@@ -19,7 +19,7 @@ const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/6
 
 const CORS = {
   "Access-Control-Allow-Origin": "https://danielhennykwon.github.io",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "content-type",
 };
 const json = (body: unknown, status = 200) =>
@@ -164,6 +164,22 @@ async function detect(home: string): Promise<Found> {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   const url = new URL(req.url);
+  // 앱에서 저장한 골프장 홈페이지 주소: GET ?urls=1 은 전체 목록, POST {course,url} 은 저장 (빈 url이면 삭제)
+  if (url.searchParams.get("urls")) {
+    const { data } = await db.from("course_urls").select("name, url");
+    return json({ status: "ok", urls: Object.fromEntries((data ?? []).map((r) => [r.name, r.url])) });
+  }
+  if (req.method === "POST") {
+    let b: { course?: string; url?: string } = {};
+    try { b = await req.json(); } catch { /* 잘못된 요청 */ }
+    const name = String(b.course ?? "").trim(), u = String(b.url ?? "").trim();
+    if (!name || name.length > 60) return json({ status: "error", message: "골프장 이름이 없습니다." }, 400);
+    if (!u) { await db.from("course_urls").delete().eq("name", name); return json({ status: "ok" }); }
+    let parsed: URL; try { parsed = new URL(u); } catch { return json({ status: "error", message: "주소 형식이 맞지 않습니다." }, 400); }
+    if (!/^https?:$/.test(parsed.protocol) || u.length > 300) return json({ status: "error", message: "주소 형식이 맞지 않습니다." }, 400);
+    await db.from("course_urls").upsert({ name, url: parsed.href, updated_at: new Date().toISOString() });
+    return json({ status: "ok", course: name, url: parsed.href });
+  }
   const course = url.searchParams.get("course") ?? "";
   const home = url.searchParams.get("home") ?? "";
   if (!/^https?:\/\/[^/]+/.test(home)) return json({ status: "unsupported", course, message: "홈페이지 주소가 없어 빈 시간을 가져올 수 없습니다." });
