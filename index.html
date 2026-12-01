@@ -167,7 +167,7 @@ const info = name => { const d = DIR.find(x=>x.name===name) || {};
 /* 실제 빈 시간 자료: 골프장을 고르는 순간 조회 서버(API)에 그 골프장만 요청합니다.
    서버가 골프장 홈페이지(필요하면 로그인 후)를 읽어 {"status":"ok","updated":"...","slots":[{"date","time","course","part","fee","players"}]} 로 돌려줍니다.
    status가 ok가 아니거나 서버가 없으면 시간을 표시하지 않습니다. 한 번 받은 골프장은 이 화면을 닫을 때까지 다시 요청하지 않습니다. */
-const API = "";  // 조회 서버 주소 (예: https://<프로젝트>.supabase.co/functions/v1/teetime). 비어 있으면 조회하지 않음
+const API = "https://hwfxottjgucipfecdvjj.supabase.co/functions/v1/teetime";  // 조회 서버 주소 (예: https://<프로젝트>.supabase.co/functions/v1/teetime). 비어 있으면 조회하지 않음
 const feeds = {};
 function loadFeed(name){
   if (!API) return Promise.resolve(null);
