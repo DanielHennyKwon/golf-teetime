@@ -158,7 +158,7 @@ SG아름다운|충남|(041)536-8132|https://www.arumdaunresort.com/
 일동레이크|경기|(031)539-5900|http://www.ildonglakes.co.kr/
 자유|경기|(031)880-9900|https://www.jayucc.co.kr/
 잭니클라우스|인천|(032)850-8000|https://www.jacknicklausgolfclubkorea.com/
-정산|경남|(055)338-8300|https://www.jeongsancc.co.kr/main/
+정산|경남|(055)338-8300|https://www.jeongsancc.co.kr/
 제이드팰리스|강원|(033)260-8000|https://www.jadepalacegc.com/kr/main.do
 제일|경기|(031)400-2500|https://www.jaeil-cc.co.kr/
 중문|제주|(064)735-7200|https://jungmungolf.visitkorea.or.kr/
