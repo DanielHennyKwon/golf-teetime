@@ -265,6 +265,5 @@ SG아름다운|충남|(041)536-8132|https://www.arumdaunresort.com/
 디오션CC|전남||
 레이크힐스제주|제주||https://naver.me/FEJ4ftb5
 샤인빌파크CC|제주||
-제주CC|제주||
 타미우스CC|제주||
 `.trim().split("\n").map(l => { const [name, sido, tel, url] = l.split("|"); return {name, sido, tel, url}; });
