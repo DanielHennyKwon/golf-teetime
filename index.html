@@ -164,14 +164,16 @@ const info = name => { const d = DIR.find(x=>x.name===name) || {};
   return {name, region: d.sido ? d.sido + (d.sgg ? " "+d.sgg : "") : "직접 추가", tel: d.tel || "",
     book: BOOK[name] || d.url || ""}; };  // 확인된 골프장 자체 예약 페이지만 넣습니다
 
-/* 실제 빈 시간 자료: 수집기가 골프장 홈페이지(필요하면 로그인 후)에서 읽어 slots/<골프장>.json 으로 올립니다.
-   형식: {"updated":"2026-12-01T12:00:00+09:00","slots":[{"date":"2026-12-03","time":"07:10","course":"동코스","part":"1부","fee":19,"players":4}]}
-   파일이 없으면 "알 수 없음"으로 두고 시간을 표시하지 않습니다. */
-// 앱을 여는 순간 전체 빈 시간 자료(slots/all.json)를 한 번에 받아 두고, 골프장을 고르면 기다림 없이 바로 보여 줍니다.
-// 형식: {"updated":"...","courses":{"골프장 이름":{"updated":"...","slots":[...]}}}
-let ALL = {};
-const allReady = fetch("slots/all.json", {cache:"no-store"}).then(r => r.ok ? r.json() : {}).then(j => { ALL = j.courses || {}; }).catch(()=>{});
-async function loadFeed(name){ await allReady; return ALL[name] || null; }
+/* 실제 빈 시간 자료: 골프장을 고르는 순간 조회 서버(API)에 그 골프장만 요청합니다.
+   서버가 골프장 홈페이지(필요하면 로그인 후)를 읽어 {"status":"ok","updated":"...","slots":[{"date","time","course","part","fee","players"}]} 로 돌려줍니다.
+   status가 ok가 아니거나 서버가 없으면 시간을 표시하지 않습니다. 한 번 받은 골프장은 이 화면을 닫을 때까지 다시 요청하지 않습니다. */
+const API = "";  // 조회 서버 주소 (예: https://<프로젝트>.supabase.co/functions/v1/teetime). 비어 있으면 조회하지 않음
+const feeds = {};
+function loadFeed(name){
+  if (!API) return Promise.resolve(null);
+  return feeds[name] ||= fetch(API + "?course=" + encodeURIComponent(name) + "&home=" + encodeURIComponent(info(name).book || ""))
+    .then(r => r.ok ? r.json() : null).then(j => j && j.status === "ok" ? j : (j ? {msg: j.message} : null)).catch(()=>null);
+}
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -219,7 +221,7 @@ async function slotsFor(date){
   const d = fmt(date);
   return Promise.all(picked.map(async name => {
     const c = info(name), feed = await loadFeed(name);
-    if (!feed) return {c, unknown:true, slots:[]};
+    if (!feed || !feed.slots) return {c, unknown:true, slots:[], msg: feed && feed.msg};
     const slots = (feed.slots||[]).filter(x=>x.date===d).map(x=>({...x, minute: +x.time.slice(0,2)*60 + +x.time.slice(3,5)}));
     return {c, slots, updated: feed.updated};
   }));
@@ -291,8 +293,8 @@ function renderTool(){ const c = info(picked[0]||""); const box = $("toolBox"); 
 
 async function renderList(){
   const d = dates[sel];
-  $("dayTitle").textContent = `${d.getMonth()+1}월 ${d.getDate()}일 (${DW[d.getDay()]}) 빈 티타임`;
   const res = await slotsFor(d);
+  $("dayTitle").textContent = `${d.getMonth()+1}월 ${d.getDate()}일 (${DW[d.getDay()]}) 빈 티타임`;
   const unknown = res.every(x=>x.unknown);
   $("stripBand").hidden = unknown;
   const total = res.reduce((n,x)=>n + x.slots.filter(inPart).length, 0);
@@ -331,7 +333,8 @@ function renderTimes(){
 }
 function render(){ renderPicker(); renderTimes(); renderAccounts(); }
 
-function choose(n){ picked = n ? [n] : []; sel = 0; tool = ""; toolMsg = ""; savePicked(); render(); }
+function choose(n){ picked = n ? [n] : []; sel = 0; tool = ""; toolMsg = "";
+  if (n && API && !feeds[n]) { $("timesBand").hidden = false; $("emptyBand").hidden = true; $("dayTitle").textContent = n + " 빈 시간 불러오는 중…"; $("dayMeta").textContent = ""; $("list").innerHTML = ""; } savePicked(); render(); }
 
 $("sido").addEventListener("change", e=>{ fsido = e.target.value; store.set("teeSido", fsido); renderPicker(); });
 $("gc").addEventListener("click", e=>{ const b = e.target.closest("[data-gc]"); if (!b) return; choose(b.dataset.gc);
