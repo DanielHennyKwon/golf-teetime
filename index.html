@@ -42,6 +42,10 @@ label.l{display:block;font-size:14px;font-weight:600;margin:0 0 4px}
 .sel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;margin-top:16px;max-width:720px}
 .top label.l{color:#fff;opacity:.9}
 .top select{border-color:#fff;font-weight:600}
+.sel{grid-template-columns:minmax(0,260px)}
+.gcs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.gcs button{min-height:38px;border-radius:99px;padding:0 12px;font-size:14px;background:transparent;color:#fff;border-color:#ffffff80}
+.gcs button[aria-checked=true]{background:#fff;color:#0b6b3a;border-color:#fff;font-weight:800}
 .more{margin-top:10px;font-size:14px}.more summary{cursor:pointer;opacity:.9}
 .more .row{max-width:720px;margin-top:8px}
 .fbar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:10px}
@@ -91,15 +95,15 @@ details.panel summary{font-weight:800;font-size:17px;padding:12px 0;cursor:point
   <h1>빈 티타임 찾기</h1>
   <p class="sub">전국 골프장을 고르면 오늘부터 2주간 비어 있는 시간을 바로 보여 드립니다. 예약은 직접 하세요.</p>
   <div class="sel">
-    <div><label class="l" for="sido">지역</label><select id="sido"></select></div>
-    <div><label class="l" for="gc">골프장</label><select id="gc"></select></div>
+    <div><label class="l" for="sido">시도</label><select id="sido"></select></div>
   </div>
+  <div class="gcs" id="gc" role="radiogroup" aria-label="골프장"></div>
   <details class="more"><summary>목록에 없는 골프장 직접 입력</summary>
     <form id="customForm" class="row"><input id="customName" placeholder="골프장 이름" style="flex:1 1 180px" aria-label="골프장 이름"><button type="submit">보기</button></form>
   </details>
 </div></header>
 
-<section class="band" id="emptyBand"><div class="wrap"><div class="empty">위에서 지역과 골프장을 고르면 이곳에 2주간 빈 티타임이 나옵니다.</div></div></section>
+<section class="band" id="emptyBand"><div class="wrap"><div class="empty">위에서 시도를 고르고 골프장을 누르면 이곳에 2주간 빈 티타임이 나옵니다.</div></div></section>
 
 <section class="band strip" id="stripBand" aria-label="날짜별 빈 시간" hidden><div class="wrap">
   <h2>날짜 고르기</h2>
@@ -178,9 +182,13 @@ const DW = ["일","월","화","수","목","금","토"];
 const today = new Date(); today.setHours(12,0,0,0);
 const dates = Array.from({length:14}, (_,i)=>{ const d = new Date(today); d.setDate(d.getDate()+i); return d; });
 
-let picked = [];  // 처음에는 선택된 골프장 없음
-const savePicked = ()=>{};
-let accounts = [], key = null, sel = 0, part = "all", fsido = "all", cache = {};
+let picked = [];  // 마지막에 고른 골프장 한 곳만 기억
+const REGIONS_OK = r => ["서울","경기","인천","강원","충북","충남","대전","세종","전북","전남","광주","경북","대구","경남","부산","울산","제주"].includes(r);
+const savePicked = ()=>{ store.set("teeSido", fsido); if (picked[0]) store.set("teeCourse", picked[0]); };
+let accounts = [], key = null, sel = 0, part = "all", cache = {};
+let fsido = store.get("teeSido") || "서울";
+if (!REGIONS_OK(fsido)) fsido = "서울";
+{ const last = store.get("teeCourse"); if (last) picked = [last]; }
 
 /* 암호화 저장 (PBKDF2 → AES-GCM) */
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -220,15 +228,17 @@ async function slotsFor(date){
 }
 const inPart = s => part==="all" || (part==="dawn" && s.minute<7*60) || (part==="am" && s.minute>=7*60 && s.minute<12*60) || (part==="pm" && s.minute>=12*60);
 
+const REGIONS = ["서울","경기","인천","강원","충북","충남","대전","세종","전북","전남","광주","경북","대구","경남","부산","울산","제주"];
+const inRegion = (x, r) => r==="서울" ? x.sido==="서울" || x.sido==="경기" : x.sido===r;
 function renderPicker(){
-  const sidos = [...new Set(DIR.map(x=>x.sido))];
-  if (!$("sido").options.length) $("sido").innerHTML = `<option value="all">전국 (${DIR.length}곳)</option>` + sidos.map(x=>`<option value="${esc(x)}">${esc(x)} (${DIR.filter(c=>c.sido===x).length}곳)</option>`).join("");
+  if (!$("sido").options.length) $("sido").innerHTML = REGIONS.map(r=>{ const n = DIR.filter(x=>inRegion(x,r)).length;
+    return `<option value="${r}">${r==="서울"?"서울 (서울 근교 경기 포함)":r} · ${n}곳</option>`; }).join("");
   $("sido").value = fsido;
-  const list = DIR.filter(x => fsido==="all" || x.sido===fsido);
   const cur = picked[0] || "";
-  const extra = cur && !list.some(x=>x.name===cur) ? `<option value="${esc(cur)}">${esc(cur)}</option>` : "";
-  $("gc").innerHTML = `<option value="">골프장을 고르세요</option>` + extra + list.map(x=>`<option value="${esc(x.name)}">${esc(x.name)} · ${esc(x.sgg)} · ${esc(x.type)}</option>`).join("");
-  $("gc").value = cur;
+  const list = DIR.filter(x => inRegion(x, fsido));
+  const extra = cur && !list.some(x=>x.name===cur) ? [{name:cur}] : [];
+  $("gc").innerHTML = extra.concat(list).map(x=>`<button type="button" role="radio" aria-checked="${x.name===cur}" data-gc="${esc(x.name)}">${esc(x.name)}</button>`).join("")
+    || `<span>이 지역에는 등록된 골프장이 없습니다.</span>`;
 }
 
 async function renderDays(){
@@ -281,8 +291,9 @@ function render(){ renderPicker(); renderTimes(); renderAccounts(); }
 
 function choose(n){ picked = n ? [n] : []; sel = 0; savePicked(); render(); }
 
-$("sido").addEventListener("change", e=>{ fsido = e.target.value; renderPicker(); });
-$("gc").addEventListener("change", e=>choose(e.target.value));
+$("sido").addEventListener("change", e=>{ fsido = e.target.value; store.set("teeSido", fsido); renderPicker(); });
+$("gc").addEventListener("click", e=>{ const b = e.target.closest("[data-gc]"); if (!b) return; choose(b.dataset.gc);
+  $("stripBand").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); });
 $("customForm").addEventListener("submit", e=>{ e.preventDefault(); const n = $("customName").value.trim(); if(!n) return;
   $("customName").value = ""; choose(n); });
 $("days").addEventListener("click", e=>{ const b = e.target.closest(".day"); if(!b) return; sel = +b.dataset.i; renderDays(); renderList(); });
