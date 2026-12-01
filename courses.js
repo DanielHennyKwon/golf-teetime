@@ -23,7 +23,7 @@ SG아름다운|충남|(041)536-8132|https://www.arumdaunresort.com/
 골프존카운티 선산|경북|(054)473-6200|https://sunsan.golfzoncounty.com/
 골프존카운티 선운|전북|(063)560-2000|https://www.golfzoncounty.com/
 골프존카운티 안성H|경기|(031)8056-0700|https://www.golfzoncounty.com/
-골프존카운티 오라|제주|(064)747-5100|https://www.golfzoncounty.com/
+골프존카운티 오라|제주|(064)747-5100|https://www.golfzoncounty.com/golfclub/main?golfclubSeq=3
 골프클럽Q|경기|(031)8046-7000|https://www.golfclubq.com/
 광주|전남|(061)339-7100|https://www.kjcc.co.kr/
 구미|경북|(054)452-9878|https://www.gumicc.com/
