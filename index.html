@@ -129,7 +129,6 @@ details.panel summary{font-weight:800;font-size:17px;padding:12px 0;cursor:point
 <main class="band" id="timesBand" hidden><div class="wrap">
   <h2 id="dayTitle"></h2>
   <p class="meta" id="dayMeta"></p>
-  <p class="demo">지금 보이는 시간은 <b>데모 데이터</b>입니다. 골프장 연결 후 실제 시간이 표시됩니다.</p>
   <div id="list"></div>
 </div></main>
 
@@ -163,25 +162,19 @@ const TEL = {};  // 확인된 번호만 넣습니다. 나머지는 직접 저장
 const BOOK = {"경주CC":"https://www.kyongjugolf.co.kr/Reservation/Reservation.aspx"};
 const info = name => { const d = DIR.find(x=>x.name===name) || {};
   return {name, region: d.sido ? d.sido+" "+d.sgg : "직접 추가", type: d.type || "",
-    book: BOOK[name] || "https://search.naver.com/search.naver?query="+encodeURIComponent(name+" 예약"), adapter:"demo"}; };
+    book: BOOK[name] || "https://search.naver.com/search.naver?query="+encodeURIComponent(name+" 예약")}; };
 
-/* 골프장 어댑터: 골프장마다 fetchSlots(골프장이름, 계정, 날짜)를 구현하면 실제 시간으로 바뀝니다. */
-const ADAPTERS = {
-  demo: { async fetchSlots(name, acc, date){
-    let s = [...(name+date)].reduce((a,c)=>a*31+c.charCodeAt(0)|0, 7) & 2147483647 || 1;
-    const r = ()=> (s = s*16807 % 2147483647)/2147483647;
-    const wk = [0,6].includes(new Date(date).getDay());
-    const out = [];
-    for (let m = 6*60; m <= 15*60; m += 7 + Math.floor(r()*3)) {
-      if (r() < (wk ? .1 : .22)) {
-        out.push({time: String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"),
-          minute:m, course:["동코스","서코스","남코스"][Math.floor(r()*3)], part: m<11*60?"1부":"2부", fee:(wk?22:17)+Math.floor(r()*4), players:4});
-      }
-    }
-    return out;
-  }}
-};
-
+/* 실제 빈 시간 자료: 수집기가 골프장 홈페이지(필요하면 로그인 후)에서 읽어 slots/<골프장>.json 으로 올립니다.
+   형식: {"updated":"2026-12-01T12:00:00+09:00","slots":[{"date":"2026-12-03","time":"07:10","course":"동코스","part":"1부","fee":19,"players":4}]}
+   파일이 없으면 "알 수 없음"으로 두고 시간을 표시하지 않습니다. */
+const feeds = {};
+async function loadFeed(name){
+  if (name in feeds) return feeds[name];
+  try { const r = await fetch("slots/"+encodeURIComponent(name)+".json", {cache:"no-store"});
+    feeds[name] = r.ok ? await r.json() : null; }
+  catch(e){ feeds[name] = null; }
+  return feeds[name];
+}
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -226,12 +219,12 @@ async function unlock(pin){
 
 /* 조회 */
 async function slotsFor(date){
-  const d = fmt(date), ck = d + picked.join("|");
-  if (cache[ck]) return cache[ck];
-  return cache[ck] = await Promise.all(picked.map(async name => {
-    const c = info(name), acc = accounts.find(a=>a.course===name);
-    try { return {c, slots: await ADAPTERS[c.adapter].fetchSlots(name, acc, d)}; }
-    catch(e){ return {c, slots:[], error:e.message}; }
+  const d = fmt(date);
+  return Promise.all(picked.map(async name => {
+    const c = info(name), feed = await loadFeed(name);
+    if (!feed) return {c, unknown:true, slots:[]};
+    const slots = (feed.slots||[]).filter(x=>x.date===d).map(x=>({...x, minute: +x.time.slice(0,2)*60 + +x.time.slice(3,5)}));
+    return {c, slots, updated: feed.updated};
   }));
 }
 const inPart = s => part==="all" || (part==="dawn" && s.minute<7*60) || (part==="am" && s.minute>=7*60 && s.minute<12*60) || (part==="pm" && s.minute>=12*60);
@@ -296,11 +289,15 @@ async function renderList(){
   const d = dates[sel];
   $("dayTitle").textContent = `${d.getMonth()+1}월 ${d.getDate()}일 (${DW[d.getDay()]}) 빈 티타임`;
   const res = await slotsFor(d);
+  const unknown = res.every(x=>x.unknown);
+  $("stripBand").hidden = unknown;
   const total = res.reduce((n,x)=>n + x.slots.filter(inPart).length, 0);
-  $("dayMeta").textContent = `${res.length}개 골프장 · ${total}개 시간`;
-  $("list").innerHTML = res.map(({c,slots,error})=>{
+  if (unknown) { $("dayTitle").textContent = "빈 시간 정보 없음"; $("dayMeta").textContent = ""; }
+  else { const up = res.find(x=>x.updated); $("dayMeta").textContent = `${total}개 시간` + (up ? ` · ${new Date(up.updated).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} 기준` : ""); }
+  $("list").innerHTML = res.map(({c,slots,error,unknown})=>{
     const s = slots.filter(inPart);
-    const body = error ? `<div class="empty err">${esc(error)}</div>`
+    const body = unknown ? `<div class="empty">이 골프장의 빈 시간은 아직 가져오지 못해 표시하지 않습니다. 예약전화나 예약 페이지에서 확인해 주세요.</div>`
+      : error ? `<div class="empty err">${esc(error)}</div>`
       : s.length ? `<div class="slots">` + s.map(x=>`<div class="slot"><span class="t">${esc(x.time)}</span>
           <span class="info"><b>${esc(x.course)}</b> · ${esc(x.part)} · ${esc(x.players)}인</span><span class="fee">${esc(x.fee)}만원</span></div>`).join("") + `</div>`
       : `<div class="empty">이 시간대에는 빈 티타임이 없습니다.</div>`;
