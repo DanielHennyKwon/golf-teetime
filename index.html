@@ -178,10 +178,9 @@ const DW = ["일","월","화","수","목","금","토"];
 const today = new Date(); today.setHours(12,0,0,0);
 const dates = Array.from({length:14}, (_,i)=>{ const d = new Date(today); d.setDate(d.getDate()+i); return d; });
 
-let picked = []; try { picked = JSON.parse(store.get("teePicked") || "[]").slice(0,1); } catch(e){}
-const savePicked = ()=> store.set("teePicked", JSON.stringify(picked));
+let picked = [];  // 처음에는 선택된 골프장 없음
+const savePicked = ()=>{};
 let accounts = [], key = null, sel = 0, part = "all", fsido = "all", cache = {};
-if (picked[0]) { const d = DIR.find(x=>x.name===picked[0]); if (d) fsido = d.sido; }
 
 /* 암호화 저장 (PBKDF2 → AES-GCM) */
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
