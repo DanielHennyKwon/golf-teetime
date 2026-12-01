@@ -1,0 +1,330 @@
+<title>빈 티타임 찾기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, personal tool used on a phone before a round
+   IDEA a starter's tee sheet: two weeks of days on a fairway strip, times hanging in a column
+   PICTURE 14-day availability strip, each day a green bar sized by open slots, tap to open that day
+   COLOUR white ground, fairway green #0b6b3a dominant, sand #e9d8a6 support, flag red #d7263d accent
+   TYPE Gothic A1 800 for titles and times, Gothic A1 400 for text
+   LAYOUT laptop: title row, strip full width, list left + courses panel right; phone: title, strip, list, courses */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1711);--ink:light-dark(#10231a,#e8f1ec);--mute:light-dark(#5d6f66,#9db3a7);--green:light-dark(#0b6b3a,#3fbf7a);--green2:light-dark(#e3f2e9,#15301f);--sand:light-dark(#e9d8a6,#5a4c26);--red:#d7263d;--line:light-dark(#d8e3dc,#24382c);--card:light-dark(#f7faf8,#122219)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:20px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--green);color:#fff}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.sub{margin:6px 0 0;opacity:.9;font-size:15px}
+.lock{display:flex;gap:8px;align-items:center;font-size:14px}
+button,.btn{font:600 15px "Gothic A1",sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--green)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sand);outline-offset:1px}
+.top button{background:transparent;color:#fff;border-color:#ffffff66}
+.go{background:var(--green);color:#fff;border-color:var(--green)}
+.strip{background:var(--green2)}
+.days{display:grid;grid-template-columns:repeat(14,minmax(52px,1fr));gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.day{scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 6px;border-radius:12px;border:2px solid transparent;background:var(--bg);min-height:150px;justify-content:flex-end}
+.day[aria-pressed=true]{border-color:var(--green)}
+.bar{width:60%;border-radius:6px 6px 2px 2px;background:var(--green);min-height:3px}
+.day.none .bar{background:var(--line)}
+.n{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.dw{font-size:13px;color:var(--mute)}.dd{font-weight:800;font-size:18px}
+.sat .dw{color:#2f6fd6}.sun .dw{color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-top:10px;font-size:14px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;border-radius:99px;padding:0 12px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.main .wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){.main .wrap{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+.meta{color:var(--mute);font-size:14px;margin:0 0 14px}
+.course{border-top:3px solid var(--ink);padding-top:10px;margin-bottom:22px}
+.chead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.chead b{font-size:18px}
+.slot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.t{font-weight:800;font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
+.info{font-size:14px;color:var(--mute)}.info b{color:var(--ink);font-weight:600}
+.fee{white-space:nowrap;font-weight:600;font-size:15px;text-align:right}
+.empty{padding:22px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel h3{margin:0 0 10px;font-size:18px}
+.acc{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.acc small{display:block;color:var(--mute);font-size:13px}
+.tag{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--sand);color:var(--ink);white-space:nowrap}
+form label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select{font:16px "Gothic A1",sans-serif;width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--mute);background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.msg{font-size:14px;margin-top:8px;color:var(--green);font-weight:600}
+.err{color:var(--red)}
+.demo{background:var(--sand);color:#3b3112;font-size:14px;padding:8px 12px;border-radius:10px;margin-top:12px}
+:root[data-theme=dark] .demo{color:var(--ink)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .demo{color:var(--ink)}}
+.finder{border-top:1px solid var(--line)}
+.fbar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:10px}
+@media(max-width:600px){.fbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fbar .chips{grid-column:1/-1}}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 24px}
+.gc{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.gc b{display:block}.gc small{color:var(--mute);font-size:13px}
+.gc .acts{display:flex;gap:6px;flex-shrink:0}
+.gc button,.gc .btn{min-height:40px;padding:0 10px;font-size:14px}
+.gc button[aria-pressed=true]{background:var(--green2);border-color:var(--green);color:var(--green)}
+.spin{animation:sp 1s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+
+<header class="band top"><div class="wrap">
+  <div><h1>빈 티타임 찾기</h1><p class="sub">전국 골프장을 찾아 내 목록에 넣고, 오늘부터 2주간 비어 있는 시간만 모아 봅니다. 예약은 직접 하세요.</p></div>
+  <div class="lock"><span id="lockState">🔒 잠김</span><button id="lockBtn" type="button">잠그기</button></div>
+</div></header>
+
+<section class="band strip" aria-label="날짜별 빈 시간"><div class="wrap">
+  <div class="days" id="days"></div>
+  <div class="legend">
+    <span>막대 높이 = 그날 빈 티타임 수 · 날짜를 눌러 시간 보기</span>
+    <div class="chips" id="parts">
+      <button class="chip" data-p="all" aria-pressed="true">전체</button>
+      <button class="chip" data-p="dawn" aria-pressed="false">새벽 ~7시</button>
+      <button class="chip" data-p="am" aria-pressed="false">오전 7~12시</button>
+      <button class="chip" data-p="pm" aria-pressed="false">오후 12시~</button>
+    </div>
+  </div>
+</div></section>
+
+<main class="band main"><div class="wrap">
+  <section>
+    <h2 id="dayTitle"></h2>
+    <p class="meta" id="dayMeta"></p>
+    <div id="list"></div>
+  </section>
+  <aside>
+    <div class="panel">
+      <h3>내 골프장 계정</h3>
+      <div id="accs"></div>
+      <form id="addForm" autocomplete="off">
+        <label for="fCourse">골프장</label>
+        <select id="fCourse"></select>
+        <label for="fId">아이디</label>
+        <input id="fId" required autocomplete="username">
+        <label for="fPw">비밀번호</label>
+        <input id="fPw" type="password" required autocomplete="current-password">
+        <div class="row"><button class="go" type="submit">계정 저장</button></div>
+      </form>
+      <p class="note">아이디와 비밀번호는 이 기기에만, 잠금 PIN으로 암호화(AES-256)해 저장됩니다. 서버나 다른 사람에게 보내지 않습니다.</p>
+    </div>
+    <div class="panel" style="margin-top:14px" id="pinPanel">
+      <h3 id="pinTitle">잠금 PIN 정하기</h3>
+      <form id="pinForm">
+        <label for="pin">PIN (숫자 4자리 이상)</label>
+        <input id="pin" type="password" inputmode="numeric" minlength="4" required>
+        <div class="row"><button class="go" type="submit" id="pinBtn">설정</button></div>
+        <div class="msg" id="pinMsg" aria-live="polite"></div>
+      </form>
+    </div>
+    <p class="demo">지금은 <b>데모 데이터</b>입니다. 실제 경주CC 시간은 서버 연결 후 표시됩니다.</p>
+  </aside>
+</div></main>
+
+<section class="band finder" aria-labelledby="fTitle"><div class="wrap">
+  <h2 id="fTitle">전국 골프장 찾기</h2>
+  <p class="meta" id="fMeta"></p>
+  <div class="fbar">
+    <div><label for="q" class="meta" style="margin:0">골프장 이름 또는 지역</label><input id="q" type="search" placeholder="예: 경주, 여주, 블루원"></div>
+    <div><label for="sido" class="meta" style="margin:0">시도</label><select id="sido"></select></div>
+    <div class="chips" id="types">
+      <button class="chip" data-t="all" aria-pressed="true">전체</button>
+      <button class="chip" data-t="회원제" aria-pressed="false">회원제</button>
+      <button class="chip" data-t="대중제" aria-pressed="false">대중제</button>
+    </div>
+  </div>
+  <div class="res" id="res"></div>
+  <p class="note">목록은 주요 골프장 위주의 정리본이며, 운영형태와 인터넷 회원 가입 여부는 바뀔 수 있으니 각 골프장에서 확인하세요. 없는 골프장은 이름으로 직접 추가할 수 있습니다.</p>
+  <form id="customForm" class="row"><input id="customName" placeholder="목록에 없는 골프장 이름" style="flex:1 1 200px" aria-label="목록에 없는 골프장 이름"><button type="submit">직접 추가</button></form>
+</div></section>
+
+<script src="courses.js"></script>
+<script>
+{
+/* ── 골프장 어댑터: 골프장마다 하나. fetchSlots(계정, 날짜)만 구현하면 추가됩니다. ── */
+const DIR = window.GOLF_COURSES || [];
+const BOOK = {"경주CC":"https://www.kyongjugolf.co.kr/Reservation/Reservation.aspx"};
+const info = name => { const d = DIR.find(x=>x.name===name) || {};
+  return {name, region: d.sido ? d.sido+" "+d.sgg : "직접 추가", type: d.type || "",
+    book: BOOK[name] || "https://search.naver.com/search.naver?query="+encodeURIComponent(name+" 예약"), adapter:"demo"}; };
+const ADAPTERS = {
+  // 데모: 날짜·골프장별로 항상 같은 가짜 빈 시간을 만듭니다.
+  demo: { async fetchSlots(courseKey, acc, date){
+    let s = [...(courseKey+date)].reduce((a,c)=>a*31+c.charCodeAt(0)|0, 7) & 2147483647 || 1;
+    const r = ()=> (s = s*16807 % 2147483647)/2147483647;
+    const wk = [0,6].includes(new Date(date).getDay());
+    const out = [];
+    for (let m = 6*60; m <= 15*60; m += 7 + Math.floor(r()*3)) {
+      if (r() < (wk ? .1 : .22)) {
+        const crs = ["동코스","서코스","남코스"][Math.floor(r()*3)];
+        out.push({time: String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"),
+          minute:m, course:crs, part: m<11*60?"1부":"2부", fee:(wk?22:17)+Math.floor(r()*4)*1, players:4});
+      }
+    }
+    return out;
+  }},
+  // 실제 경주CC: 네트워크 허용 후 서버(프록시)에서 로그인 → 예약현황 조회로 구현 예정
+  kyongjuLive: { async fetchSlots(){ throw new Error("서버 연결 필요"); } }
+};
+
+const store0 = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let mine = JSON.parse(store0.get("teeMine") || '["경주CC"]');
+const saveMine = ()=> store0.set("teeMine", JSON.stringify(mine));
+let fq = "", fsido = "all", ftype = "all";
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = d => d.toISOString().slice(0,10);
+const DW = ["일","월","화","수","목","금","토"];
+const today = new Date(); today.setHours(12,0,0,0);
+const dates = Array.from({length:14}, (_,i)=>{ const d = new Date(today); d.setDate(d.getDate()+i); return d; });
+
+let accounts = [];         // 잠금 해제 상태에서만 메모리에 존재
+let key = null;            // AES 키 (PIN에서 파생)
+let sel = 0, part = "all", cache = {};
+
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } }
+};
+
+/* ── 암호화 저장 (PBKDF2 → AES-GCM) ── */
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+async function deriveKey(pin, salt){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:200000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function save(){
+  if (!key) return;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, new TextEncoder().encode(JSON.stringify(accounts)));
+  const vault = JSON.parse(store.get("teeVault") || "{}");
+  store.set("teeVault", JSON.stringify({salt: vault.salt, iv: b64(iv), ct: b64(ct)}));
+}
+async function unlock(pin){
+  const raw = store.get("teeVault");
+  if (!raw) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    store.set("teeVault", JSON.stringify({salt: b64(salt)}));
+    key = await deriveKey(pin, salt); accounts = []; await save(); return "새 PIN을 설정했습니다.";
+  }
+  const v = JSON.parse(raw);
+  const k = await deriveKey(pin, unb64(v.salt));
+  if (v.ct) {
+    const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv: unb64(v.iv)}, k, unb64(v.ct));
+    accounts = JSON.parse(new TextDecoder().decode(pt));
+  }
+  key = k; return "잠금이 풀렸습니다.";
+}
+function lock(){ key = null; accounts = []; cache = {}; render(); }
+
+/* ── 조회 ── */
+async function slotsFor(date){
+  const d = fmt(date);
+  if (cache[d]) return cache[d];
+  const list = accounts.length ? accounts : [{course:"경주CC", id:"(예시)", sample:true}];
+  const res = await Promise.all(list.map(async a => {
+    const c = info(a.course);
+    try { return {acc:a, c, slots: await ADAPTERS[c.adapter].fetchSlots(a.course, a, d)}; }
+    catch(e){ return {acc:a, c, slots:[], error:e.message}; }
+  }));
+  return cache[d] = res;
+}
+const inPart = s => part==="all" || (part==="dawn" && s.minute<7*60) || (part==="am" && s.minute>=7*60 && s.minute<12*60) || (part==="pm" && s.minute>=12*60);
+
+async function renderDays(){
+  const all = await Promise.all(dates.map(slotsFor));
+  const counts = all.map(r => r.reduce((n,x)=>n + x.slots.filter(inPart).length, 0));
+  const max = Math.max(1, ...counts);
+  $("days").innerHTML = dates.map((d,i)=>{
+    const cls = ["day", d.getDay()===6?"sat":"", d.getDay()===0?"sun":"", counts[i]?"":"none"].join(" ");
+    return `<button type="button" class="${cls}" data-i="${i}" aria-pressed="${i===sel}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 빈 시간 ${counts[i]}개">
+      <span class="n">${counts[i]}</span><span class="bar" style="height:${Math.round(counts[i]/max*70)}px"></span>
+      <span class="dd">${d.getDate()}</span><span class="dw">${i===0?"오늘":DW[d.getDay()]}</span></button>`;
+  }).join("");
+}
+
+async function renderList(){
+  const d = dates[sel];
+  $("dayTitle").textContent = `${d.getMonth()+1}월 ${d.getDate()}일 (${DW[d.getDay()]}) 빈 티타임`;
+  $("list").innerHTML = `<p class="meta"><span class="spin">⛳</span> 불러오는 중…</p>`;
+  const res = await slotsFor(d);
+  const total = res.reduce((n,x)=>n + x.slots.filter(inPart).length, 0);
+  $("dayMeta").textContent = `${res.length}개 골프장 · ${total}개 시간 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 기준`;
+  $("list").innerHTML = res.map(({acc,c,slots,error})=>{
+    const s = slots.filter(inPart);
+    const body = error ? `<div class="empty err">${esc(c.name)}: ${esc(error)}</div>`
+      : s.length ? s.map(x=>`<div class="slot"><span class="t">${esc(x.time)}</span>
+          <span class="info"><b>${esc(x.course)}</b> · ${esc(x.part)} · ${esc(x.players)}인</span>
+          <span class="fee">${esc(x.fee)}만원</span></div>`).join("")
+      : `<div class="empty">이 시간대에는 빈 티타임이 없습니다.</div>`;
+    return `<div class="course"><div class="chead"><b>${esc(c.name)}</b>
+      <a class="btn go" href="${esc(c.book)}" target="_blank" rel="noopener">예약하러 가기 ↗</a></div>
+      ${acc.sample?'<p class="meta">계정을 등록하기 전 예시 화면입니다.</p>':''}${body}</div>`;
+  }).join("");
+}
+
+function renderAccounts(){
+  const open = !!key;
+  $("lockState").textContent = open ? "🔓 열림" : "🔒 잠김";
+  $("lockBtn").hidden = !open;
+  $("addForm").hidden = !open;
+  $("pinPanel").hidden = open;
+  $("pinTitle").textContent = store.get("teeVault") ? "PIN으로 잠금 풀기" : "잠금 PIN 정하기";
+  $("pinBtn").textContent = store.get("teeVault") ? "잠금 풀기" : "설정";
+  $("fCourse").innerHTML = mine.map(n=>{const c=info(n);return `<option value="${esc(n)}">${esc(c.name)} · ${esc(c.region)}</option>`}).join("");
+  $("accs").innerHTML = !open ? `<p class="meta">PIN으로 잠금을 풀면 저장된 계정이 보입니다.</p>`
+    : accounts.length ? accounts.map((a,i)=>`<div class="acc"><span><b>${esc(a.course)}</b><small>${esc(a.id)} · 비밀번호 ●●●●</small></span>
+        <span><span class="tag">${info(a.course).adapter==="demo"?"데모":"연결됨"}</span> <button type="button" data-del="${i}" aria-label="삭제">삭제</button></span></div>`).join("")
+    : `<p class="meta">아직 등록한 계정이 없습니다. 아래에서 내 목록의 골프장 계정을 추가하세요.</p>`;
+}
+
+function renderFinder(){
+  const sidos = [...new Set(DIR.map(x=>x.sido))];
+  if (!$("sido").options.length) $("sido").innerHTML = `<option value="all">전국</option>` + sidos.map(x=>`<option>${esc(x)}</option>`).join("");
+  const q = fq.replace(/\s/g,"").toLowerCase();
+  const hits = DIR.filter(x => (fsido==="all"||x.sido===fsido) && (ftype==="all"||x.type===ftype)
+    && (!q || (x.name+x.sido+x.sgg).toLowerCase().includes(q)));
+  $("fMeta").textContent = `${DIR.length}곳 중 ${hits.length}곳 · 내 목록 ${mine.length}곳`;
+  $("res").innerHTML = hits.length ? hits.map(x=>{ const on = mine.includes(x.name);
+    return `<div class="gc"><span><b>${esc(x.name)}</b><small>${esc(x.sido)} ${esc(x.sgg)} · ${esc(x.type)}</small></span>
+      <span class="acts"><a class="btn" href="${esc(info(x.name).book)}" target="_blank" rel="noopener">정보</a>
+      <button type="button" data-add="${esc(x.name)}" aria-pressed="${on}">${on?"✓ 내 목록":"+ 추가"}</button></span></div>`; }).join("")
+    : `<div class="empty">찾는 골프장이 없습니다. 아래에서 이름으로 직접 추가하세요.</div>`;
+}
+function render(){ renderAccounts(); renderDays(); renderList(); renderFinder(); }
+
+$("days").addEventListener("click", e=>{ const b = e.target.closest(".day"); if(!b) return; sel = +b.dataset.i; renderDays(); renderList(); });
+$("parts").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(!b) return; part = b.dataset.p;
+  document.querySelectorAll("#parts .chip").forEach(c=>c.setAttribute("aria-pressed", c===b)); renderDays(); renderList(); });
+$("pinForm").addEventListener("submit", async e=>{ e.preventDefault();
+  try { $("pinMsg").className="msg"; $("pinMsg").textContent = await unlock($("pin").value); $("pin").value=""; cache={}; render(); }
+  catch(err){ $("pinMsg").className="msg err"; $("pinMsg").textContent = "PIN이 맞지 않습니다."; } });
+$("addForm").addEventListener("submit", async e=>{ e.preventDefault();
+  const a = {course:$("fCourse").value, id:$("fId").value.trim(), pw:$("fPw").value};
+  accounts = accounts.filter(x=>x.course!==a.course).concat(a);
+  await save(); $("fId").value=""; $("fPw").value=""; cache={}; render(); });
+$("accs").addEventListener("click", async e=>{ const b = e.target.closest("[data-del]"); if(!b) return;
+  accounts.splice(+b.dataset.del,1); await save(); cache={}; render(); });
+$("lockBtn").addEventListener("click", lock);
+$("q").addEventListener("input", e=>{ fq = e.target.value; renderFinder(); });
+$("sido").addEventListener("change", e=>{ fsido = e.target.value; renderFinder(); });
+$("types").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(!b) return; ftype = b.dataset.t;
+  document.querySelectorAll("#types .chip").forEach(c=>c.setAttribute("aria-pressed", c===b)); renderFinder(); });
+$("res").addEventListener("click", e=>{ const b = e.target.closest("[data-add]"); if(!b) return; const n = b.dataset.add;
+  mine = mine.includes(n) ? mine.filter(x=>x!==n) : mine.concat(n); saveMine(); renderAccounts(); renderFinder(); });
+$("customForm").addEventListener("submit", e=>{ e.preventDefault(); const n = $("customName").value.trim(); if(!n) return;
+  if (!mine.includes(n)) mine = mine.concat(n); saveMine(); $("customName").value=""; renderAccounts(); renderFinder(); });
+
+render();
+}
+</script>
