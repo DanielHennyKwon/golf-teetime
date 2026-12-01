@@ -60,6 +60,18 @@ function rowsToSlots(html: string, date: string): Slot[] {
   const out: Slot[] = [];
   for (const tr of html.split(/<tr[\s>]/i).slice(1)) {
     const cells = [...tr.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => text(m[1]));
+    // 한 칸에 여러 시간이 묶인 표(예: 다이아몬드CC "16:30 정상가 90,000 18홀 16:45 …")는 시간마다 나눔
+    const multi = cells.find((c) => (c.match(/\b\d{1,2}:\d{2}\b/g) ?? []).length > 1 || /^\d{1,2}:\d{2} .*(정상가|\d+홀)/.test(c));
+    if (multi) {
+      for (const seg of multi.split(/(?=\b\d{1,2}:\d{2}\b)/)) {
+        const m = seg.match(/^(\d{1,2}):(\d{2})/); if (!m) continue;
+        const s: Slot = { date, time: m[1].padStart(2, "0") + ":" + m[2] };
+        const fee = seg.match(/([\d,]{5,})\s*원?/); if (fee) s.fee = Math.round(+fee[1].replace(/[^\d]/g, "") / 1000) / 10;
+        if (/셀프|노캐디/.test(seg)) s.course = "노캐디";
+        out.push(s);
+      }
+      continue;
+    }
     const ti = cells.findIndex((c) => /^\d{1,2}:\d{2}/.test(c));
     if (ti < 0) continue;
     const t = cells[ti].match(/(\d{1,2}):(\d{2})/)!;
