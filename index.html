@@ -84,6 +84,7 @@ label.l{display:block;font-size:14px;font-weight:600;margin:0 0 4px}
 .info{font-size:14px;color:var(--mute)}.info b{color:var(--ink);font-weight:600}
 .fee{white-space:nowrap;font-weight:600;font-size:15px;text-align:right}
 .empty{padding:22px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
+.choose .row{display:flex;flex-wrap:wrap;gap:8px}.choose{padding:18px;border:1px solid var(--line);border-radius:12px}.choose p{margin:0 0 12px}.choose .note{margin:12px 0 0;color:var(--mute);font-size:14px}
 .demo{background:var(--sand);color:#3b3112;font-size:14px;padding:8px 12px;border-radius:10px;margin:0 0 14px}
 :root[data-theme=dark] .demo{color:var(--ink)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .demo{color:var(--ink)}}
@@ -300,17 +301,22 @@ async function renderList(){
   const unknown = res.every(x=>x.unknown);
   $("stripBand").hidden = unknown;
   const total = res.reduce((n,x)=>n + x.slots.filter(inPart).length, 0);
-  if (unknown) { $("dayTitle").textContent = "빈 시간 정보 없음"; $("dayMeta").textContent = ""; }
+  if (unknown) { $("dayTitle").textContent = "예약 페이지에서 확인"; $("dayMeta").textContent = ""; }
   else { const up = res.find(x=>x.updated); $("dayMeta").textContent = `${total}개 시간` + (up ? ` · ${new Date(up.updated).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} 기준` : ""); }
   $("list").innerHTML = res.map(({c,slots,error,unknown,msg})=>{
     const s = slots.filter(inPart);
-    const body = unknown ? `<div class="empty">${msg ? esc(msg) + "<br>" : "이 앱에는 아직 빈 시간을 가져오지 못했습니다. "}위의 <b>예약 페이지</b>나 <b>N 네이버 빈 시간</b>에서 확인할 수 있습니다.</div>`
+    // 조회가 안 되는 골프장: 골프장 홈페이지와 네이버 예약 중 고르게 함 (홈페이지가 없으면 네이버만)
+    const home = urlOf(c.name);
+    const body = unknown ? `<div class="choose"><p>이 골프장은 앱에서 빈 시간을 볼 수 없습니다. 아래에서 골라 확인하세요.</p>
+        <div class="row">${home ? `<a class="btn go" href="${esc(home)}" target="_blank" rel="noopener">골프장 홈페이지 예약 ↗</a>` : ""}
+        <a class="btn${home ? "" : " go"}" href="${esc(naverBook(c.name))}" target="_blank" rel="noopener">N 네이버 예약 ↗</a></div>
+        ${msg ? `<p class="note">${esc(msg)}</p>` : ""}</div>`
       : error ? `<div class="empty err">${esc(error)}</div>`
       : s.length ? `<div class="slots">` + s.map(x=>`<div class="slot"><span class="t">${esc(x.time)}</span>
           <span class="info">${[x.course && `<b>${esc(x.course)}</b>`, x.part && esc(x.part), x.players && esc(x.players) + "인"].filter(Boolean).join(" · ")}</span><span class="fee">${x.fee ? esc(x.fee) + "만원" : ""}</span></div>`).join("") + `</div>`
       : `<div class="empty">이 시간대에는 빈 티타임이 없습니다.</div>`;
     return `<div class="course"><div class="chead"><span><b>${esc(c.name)}</b> <span class="meta">${esc(c.region)}</span></span>
-      <span class="tbtns"><a class="btn" href="${esc(naverOf(c.name))}" target="_blank" rel="noopener">N 네이버 빈 시간</a><button type="button" data-tool="tel" aria-expanded="${tool==="tel"}">☎ 예약전화</button>
+      <span class="tbtns">${unknown ? "" : `<a class="btn" href="${esc(naverOf(c.name))}" target="_blank" rel="noopener">N 네이버 빈 시간</a>`}<button type="button" data-tool="tel" aria-expanded="${tool==="tel"}">☎ 예약전화</button>
       <button type="button" class="go" data-tool="book" aria-expanded="${tool==="book"}">예약 페이지</button></span></div>
       <div id="toolBox">${toolHTML(c)}</div>${body}</div>`;
   }).join("");
