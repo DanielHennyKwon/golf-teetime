@@ -6,10 +6,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b6b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="티타임">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -105,9 +107,14 @@ label.l{display:block;font-size:14px;font-weight:600;margin:0 0 4px}
 .note{font-size:13px;color:var(--mute);margin:10px 0 12px}
 .msg{font-size:14px;margin-top:8px;color:var(--green);font-weight:600}
 .err{color:var(--red)}
+.install{display:flex;gap:10px;align-items:center;background:var(--sand);color:#10231a;border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:14px}
+.install p{margin:0;flex:1}
+.install button{min-height:36px;background:#fff;color:#10231a;border-color:transparent}
+.top{padding-top:max(20px,env(safe-area-inset-top,0px))}
 </style>
 
 <header class="band top"><div class="wrap">
+  <div class="install" id="install" hidden><p id="installMsg"></p><button type="button" id="installGo" hidden>설치</button><button type="button" id="installX" aria-label="닫기">닫기</button></div>
   <h1>빈 티타임 찾기</h1>
   <p class="sub">전국 골프장을 고르면 오늘부터 2주간 비어 있는 시간을 바로 보여 드립니다. 예약은 직접 하세요.</p>
   <div class="quick" id="quick" aria-label="바로 조회되는 골프장 빈 시간">
@@ -360,6 +367,17 @@ $("qlist").addEventListener("click", e=>{ const b = e.target.closest("[data-qgo]
 renderQuick();
 if (API) fetch(API + "?urls=1").then(r=>r.json()).then(j=>{ if (!j || !j.urls) return;
   SAVED = j.urls; store.set("teeSaved", JSON.stringify(SAVED)); render(); }).catch(()=>{});
+// 홈 화면 설치 안내: 앱으로 열리지 않았을 때만 보여 줌
+(()=>{ const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (standalone || store.get("installHide")) return;
+  const box = $("install"), msg = $("installMsg"), go = $("installGo");
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+  let ev = null;
+  if (ios) { msg.textContent = "앱처럼 쓰려면: 아래 공유 버튼(네모에 위 화살표) → \"홈 화면에 추가\""; box.hidden = false; }
+  addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); ev = e; msg.textContent = "이 화면을 휴대폰 앱으로 설치할 수 있습니다."; go.hidden = false; box.hidden = false; });
+  go.addEventListener("click", async ()=>{ if (!ev) return; ev.prompt(); await ev.userChoice; ev = null; box.hidden = true; });
+  $("installX").addEventListener("click", ()=>{ box.hidden = true; store.set("installHide","1"); });
+})();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
