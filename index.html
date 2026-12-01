@@ -258,6 +258,7 @@ async function renderDays(){
 let meta = {}; try { meta = JSON.parse(store.get("teeMeta") || "{}"); } catch(e){}
 const saveMeta = ()=> store.set("teeMeta", JSON.stringify(meta));
 let tool = "", toolMsg = "";
+const naverOf = n => "https://m.search.naver.com/search.naver?query="+encodeURIComponent(n+" 티타임");
 const telOf = n => (meta[n]||{}).tel || TEL[n] || "";
 const urlOf = n => (meta[n]||{}).url || info(n).book;
 function toolHTML(c){
@@ -296,13 +297,13 @@ async function renderList(){
   else { const up = res.find(x=>x.updated); $("dayMeta").textContent = `${total}개 시간` + (up ? ` · ${new Date(up.updated).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} 기준` : ""); }
   $("list").innerHTML = res.map(({c,slots,error,unknown})=>{
     const s = slots.filter(inPart);
-    const body = unknown ? `<div class="empty">이 골프장의 빈 시간은 아직 가져오지 못해 표시하지 않습니다. 예약전화나 예약 페이지에서 확인해 주세요.</div>`
+    const body = unknown ? `<div class="empty">이 앱에는 아직 빈 시간을 가져오지 못했습니다. 위의 <b>N 네이버 빈 시간</b>을 누르면 네이버에서 바로 확인할 수 있습니다.</div>`
       : error ? `<div class="empty err">${esc(error)}</div>`
       : s.length ? `<div class="slots">` + s.map(x=>`<div class="slot"><span class="t">${esc(x.time)}</span>
           <span class="info"><b>${esc(x.course)}</b> · ${esc(x.part)} · ${esc(x.players)}인</span><span class="fee">${esc(x.fee)}만원</span></div>`).join("") + `</div>`
       : `<div class="empty">이 시간대에는 빈 티타임이 없습니다.</div>`;
     return `<div class="course"><div class="chead"><span><b>${esc(c.name)}</b> <span class="meta">${esc(c.region)}</span></span>
-      <span class="tbtns"><button type="button" data-tool="tel" aria-expanded="${tool==="tel"}">☎ 예약전화</button>
+      <span class="tbtns"><a class="btn" href="${esc(naverOf(c.name))}" target="_blank" rel="noopener">N 네이버 빈 시간</a><button type="button" data-tool="tel" aria-expanded="${tool==="tel"}">☎ 예약전화</button>
       <button type="button" class="go" data-tool="book" aria-expanded="${tool==="book"}">예약 페이지</button></span></div>
       <div id="toolBox">${toolHTML(c)}</div>${body}</div>`;
   }).join("");

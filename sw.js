@@ -1,5 +1,5 @@
 // 앱 화면 파일만 저장해 두어 빠르게 열리게 합니다. 계정 정보는 저장하지 않습니다.
-const C = "teetime-v7", FILES = ["./", "index.html", "courses.js", "manifest.webmanifest", "icon.svg"];
+const C = "teetime-v8", FILES = ["./", "index.html", "courses.js", "manifest.webmanifest", "icon.svg"];
 self.addEventListener("install", e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES))));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))));
 self.addEventListener("fetch", e => { if (new URL(e.request.url).origin !== location.origin) return;
