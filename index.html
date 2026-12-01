@@ -341,7 +341,7 @@ render();
 
 /* 바로 조회되는 골프장: 시도 선택 위에 여러 곳의 빈 시간을 함께 표시
    (2026-12-01 전국 점검에서 로그인 없이 조회된 곳. 조회 서버가 더 많이 읽게 되면 여기에 추가) */
-const QUICK = ["양지파인","푸른솔장성"];
+const QUICK = ["양지파인","푸른솔장성","다이아몬드CC"];
 let qsel = -1;
 async function renderQuick(){
   const feedsQ = await Promise.all(QUICK.map(n => loadFeed(n).then(f => ({n, f}))));
