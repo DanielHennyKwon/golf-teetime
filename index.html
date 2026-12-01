@@ -39,6 +39,11 @@ label.l{display:block;font-size:14px;font-weight:600;margin:0 0 4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{min-height:36px;border-radius:99px;padding:0 12px;font-size:14px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;margin-top:16px;max-width:720px}
+.top label.l{color:#fff;opacity:.9}
+.top select{border-color:#fff;font-weight:600}
+.more{margin-top:10px;font-size:14px}.more summary{cursor:pointer;opacity:.9}
+.more .row{max-width:720px;margin-top:8px}
 .fbar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:10px}
 @media(max-width:600px){.fbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fbar>:first-child,.fbar .chips{grid-column:1/-1}}
 .res{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 24px}
@@ -84,29 +89,20 @@ details.panel summary{font-weight:800;font-size:17px;padding:12px 0;cursor:point
 
 <header class="band top"><div class="wrap">
   <h1>빈 티타임 찾기</h1>
-  <p class="sub">골프장을 고르면 오늘부터 2주간 비어 있는 시간을 보여 드립니다. 예약은 직접 하세요.</p>
+  <p class="sub">전국 골프장을 고르면 오늘부터 2주간 비어 있는 시간을 바로 보여 드립니다. 예약은 직접 하세요.</p>
+  <div class="sel">
+    <div><label class="l" for="sido">지역</label><select id="sido"></select></div>
+    <div><label class="l" for="gc">골프장</label><select id="gc"></select></div>
+  </div>
+  <details class="more"><summary>목록에 없는 골프장 직접 입력</summary>
+    <form id="customForm" class="row"><input id="customName" placeholder="골프장 이름" style="flex:1 1 180px" aria-label="골프장 이름"><button type="submit">보기</button></form>
+  </details>
 </div></header>
 
-<section class="band" id="pick" aria-labelledby="pTitle"><div class="wrap">
-  <h2 id="pTitle">1. 골프장 고르기</h2>
-  <p class="meta" id="fMeta"></p>
-  <div class="picked" id="picked"></div>
-  <div class="fbar">
-    <div><label class="l" for="q">골프장 이름 또는 지역</label><input id="q" type="search" placeholder="예: 여주, 제주, 블루원" autocomplete="off"></div>
-    <div><label class="l" for="sido">시도</label><select id="sido"></select></div>
-    <div class="chips" id="types">
-      <button class="chip" data-t="all" aria-pressed="true">전체</button>
-      <button class="chip" data-t="회원제" aria-pressed="false">회원제</button>
-      <button class="chip" data-t="대중제" aria-pressed="false">대중제</button>
-    </div>
-  </div>
-  <div class="res" id="res"></div>
-  <p class="note">주요 골프장 정리본입니다. 운영형태는 바뀔 수 있으니 골프장에서 확인하세요.</p>
-  <form id="customForm" class="row"><input id="customName" placeholder="목록에 없는 골프장 이름" style="flex:1 1 200px" aria-label="목록에 없는 골프장 이름"><button type="submit">직접 추가</button></form>
-</div></section>
+<section class="band" id="emptyBand"><div class="wrap"><div class="empty">위에서 지역과 골프장을 고르면 이곳에 2주간 빈 티타임이 나옵니다.</div></div></section>
 
 <section class="band strip" id="stripBand" aria-label="날짜별 빈 시간" hidden><div class="wrap">
-  <h2>2. 날짜 고르기</h2>
+  <h2>날짜 고르기</h2>
   <div class="days" id="days"></div>
   <div class="legend">
     <span>막대 높이 = 그날 빈 티타임 수</span>
@@ -182,9 +178,10 @@ const DW = ["일","월","화","수","목","금","토"];
 const today = new Date(); today.setHours(12,0,0,0);
 const dates = Array.from({length:14}, (_,i)=>{ const d = new Date(today); d.setDate(d.getDate()+i); return d; });
 
-let picked = []; try { picked = JSON.parse(store.get("teePicked") || "[]"); } catch(e){}
+let picked = []; try { picked = JSON.parse(store.get("teePicked") || "[]").slice(0,1); } catch(e){}
 const savePicked = ()=> store.set("teePicked", JSON.stringify(picked));
-let accounts = [], key = null, sel = 0, part = "all", fq = "", fsido = "all", ftype = "all", cache = {};
+let accounts = [], key = null, sel = 0, part = "all", fsido = "all", cache = {};
+if (picked[0]) { const d = DIR.find(x=>x.name===picked[0]); if (d) fsido = d.sido; }
 
 /* 암호화 저장 (PBKDF2 → AES-GCM) */
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -226,17 +223,13 @@ const inPart = s => part==="all" || (part==="dawn" && s.minute<7*60) || (part===
 
 function renderPicker(){
   const sidos = [...new Set(DIR.map(x=>x.sido))];
-  if (!$("sido").options.length) $("sido").innerHTML = `<option value="all">전국</option>` + sidos.map(x=>`<option>${esc(x)}</option>`).join("");
-  $("picked").innerHTML = picked.length
-    ? `<span class="meta" style="margin:0">선택:</span>` + picked.map(n=>`<button type="button" class="chip pk" data-rm="${esc(n)}" aria-label="${esc(n)} 선택 해제">${esc(n)}<span>×</span></button>`).join("")
-    : "";
-  const q = fq.replace(/\s/g,"").toLowerCase();
-  const hits = DIR.filter(x => (fsido==="all"||x.sido===fsido) && (ftype==="all"||x.type===ftype) && (!q || (x.name+x.sido+x.sgg).toLowerCase().includes(q)));
-  $("fMeta").textContent = picked.length ? `${picked.length}곳 선택됨 · 아래로 내려 빈 시간을 확인하세요` : `${DIR.length}곳 중에서 보고 싶은 골프장을 고르세요 (여러 곳 가능)`;
-  $("res").innerHTML = hits.length ? hits.map(x=>{ const on = picked.includes(x.name);
-    return `<div class="gc"><span><b>${esc(x.name)}</b><small>${esc(x.sido)} ${esc(x.sgg)} · ${esc(x.type)}</small></span>
-      <button type="button" data-pick="${esc(x.name)}" aria-pressed="${on}">${on?"✓ 선택됨":"빈 시간 보기"}</button></div>`; }).join("")
-    : `<div class="empty">찾는 골프장이 없습니다. 아래에 이름을 넣어 직접 추가하세요.</div>`;
+  if (!$("sido").options.length) $("sido").innerHTML = `<option value="all">전국 (${DIR.length}곳)</option>` + sidos.map(x=>`<option value="${esc(x)}">${esc(x)} (${DIR.filter(c=>c.sido===x).length}곳)</option>`).join("");
+  $("sido").value = fsido;
+  const list = DIR.filter(x => fsido==="all" || x.sido===fsido);
+  const cur = picked[0] || "";
+  const extra = cur && !list.some(x=>x.name===cur) ? `<option value="${esc(cur)}">${esc(cur)}</option>` : "";
+  $("gc").innerHTML = `<option value="">골프장을 고르세요</option>` + extra + list.map(x=>`<option value="${esc(x.name)}">${esc(x.name)} · ${esc(x.sgg)} · ${esc(x.type)}</option>`).join("");
+  $("gc").value = cur;
 }
 
 async function renderDays(){
@@ -253,7 +246,7 @@ async function renderDays(){
 
 async function renderList(){
   const d = dates[sel];
-  $("dayTitle").textContent = `3. ${d.getMonth()+1}월 ${d.getDate()}일 (${DW[d.getDay()]}) 빈 티타임`;
+  $("dayTitle").textContent = `${d.getMonth()+1}월 ${d.getDate()}일 (${DW[d.getDay()]}) 빈 티타임`;
   const res = await slotsFor(d);
   const total = res.reduce((n,x)=>n + x.slots.filter(inPart).length, 0);
   $("dayMeta").textContent = `${res.length}개 골프장 · ${total}개 시간`;
@@ -282,26 +275,17 @@ function renderAccounts(){
 
 function renderTimes(){
   const on = picked.length > 0;
-  $("stripBand").hidden = !on; $("timesBand").hidden = !on;
+  $("stripBand").hidden = !on; $("timesBand").hidden = !on; $("emptyBand").hidden = on;
   if (on) { renderDays(); renderList(); }
 }
 function render(){ renderPicker(); renderTimes(); renderAccounts(); }
 
-function togglePick(n){
-  const first = picked.length === 0 && !picked.includes(n);
-  picked = picked.includes(n) ? picked.filter(x=>x!==n) : picked.concat(n);
-  savePicked(); render();
-  if (first) $("stripBand").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
-}
+function choose(n){ picked = n ? [n] : []; sel = 0; savePicked(); render(); }
 
-$("res").addEventListener("click", e=>{ const b = e.target.closest("[data-pick]"); if (b) togglePick(b.dataset.pick); });
-$("picked").addEventListener("click", e=>{ const b = e.target.closest("[data-rm]"); if (b) togglePick(b.dataset.rm); });
-$("q").addEventListener("input", e=>{ fq = e.target.value; renderPicker(); });
 $("sido").addEventListener("change", e=>{ fsido = e.target.value; renderPicker(); });
-$("types").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(!b) return; ftype = b.dataset.t;
-  document.querySelectorAll("#types .chip").forEach(c=>c.setAttribute("aria-pressed", c===b)); renderPicker(); });
+$("gc").addEventListener("change", e=>choose(e.target.value));
 $("customForm").addEventListener("submit", e=>{ e.preventDefault(); const n = $("customName").value.trim(); if(!n) return;
-  $("customName").value = ""; if (!picked.includes(n)) togglePick(n); });
+  $("customName").value = ""; choose(n); });
 $("days").addEventListener("click", e=>{ const b = e.target.closest(".day"); if(!b) return; sel = +b.dataset.i; renderDays(); renderList(); });
 $("parts").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(!b) return; part = b.dataset.p;
   document.querySelectorAll("#parts .chip").forEach(c=>c.setAttribute("aria-pressed", c===b)); renderTimes(); });
