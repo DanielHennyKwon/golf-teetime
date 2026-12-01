@@ -154,7 +154,6 @@ SG아름다운|충남|(041)536-8132|https://www.arumdaunresort.com/
 이스트밸리|경기|(031)760-3800|https://www.eastvalley.co.kr/
 이지스카이|경북|(054)380-9200|https://easyskycc.co.kr/
 이포|경기|(031)886-8100|https://www.ipocc.com/
-인천국제|인천|(032)562-6666|https://www.incheoncc.com:1436/
 일동레이크|경기|(031)539-5900|http://www.ildonglakes.co.kr/
 자유|경기|(031)880-9900|https://www.jayucc.co.kr/
 잭니클라우스|인천|(032)850-8000|https://www.jacknicklausgolfclubkorea.com/
