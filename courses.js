@@ -1,6 +1,7 @@
 // 전국 골프장 목록: 이름 | 시도 | 대표 전화 | 홈페이지
 // 전화·홈페이지 출처: 한국골프장경영협회 회원사 골프장 현황 (https://www.kgba.or.kr/03sub01, 2026-12-01 확인)
 // 협회 목록에 없는 골프장은 전화·홈페이지를 비워 두었습니다 (네이버로 연결).
+// 2026-12-01: 푸른솔포천 홈페이지를 협회 목록(장성 주소로 잘못 기재)에서 실제 주소 www.purunsol.co.kr 로 고침.
 window.GOLF_COURSES = `
 4WELL|경남|(055)340-9222|https://www.4wellcc.com/
 88|경기|(031)287-8811/~6|https://www.88countryclub.co.kr/
@@ -188,7 +189,7 @@ SG아름다운|충남|(041)536-8132|https://www.arumdaunresort.com/
 포웰CC 프린세스|충남|(041)851-6300|https://www.princessgc.co.kr/
 포천아도니스|경기|(031)530-9100|https://www.adoniscc.co.kr/
 푸른솔장성|전남|(061)399-6000|https://purunsolgc.co.kr/main/
-푸른솔포천|경기|(031)850-3000|https://www.purunsolgc.co.kr/
+푸른솔포천|경기|(031)850-3000|https://www.purunsol.co.kr/
 프리스틴밸리|경기|(031)589-2000|https://www.pristinevalley.co.kr/
 플라자CC 설악|강원|(033)630-5511|https://www.plazacc.co.kr/
 플라자CC 용인|경기|(031)332-1122|https://www.plazacc.co.kr/
