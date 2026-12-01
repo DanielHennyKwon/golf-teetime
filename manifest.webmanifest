@@ -1,2 +1,2 @@
-{"name":"빈 티타임 찾기","short_name":"티타임","start_url":"./","scope":"./","display":"standalone","background_color":"#ffffff","theme_color":"#0b6b3a","lang":"ko",
- "icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{"name":"빈 티타임 찾기","short_name":"티타임","id":"./","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#ffffff","theme_color":"#0b6b3a","lang":"ko",
+ "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"},{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
