@@ -236,7 +236,7 @@ function renderPicker(){
     return `<option value="${r}">${r==="서울"?"서울 (서울 근교 경기 포함)":r} · ${n}곳</option>`; }).join("");
   $("sido").value = fsido;
   const cur = picked[0] || "";
-  const list = DIR.filter(x => inRegion(x, fsido));
+  const list = DIR.filter(x => inRegion(x, fsido)).sort((a,b)=>a.name.localeCompare(b.name,"ko"));
   const extra = cur && !list.some(x=>x.name===cur) ? [{name:cur}] : [];
   $("gc").innerHTML = extra.concat(list).map(x=>`<button type="button" role="radio" aria-checked="${x.name===cur}" data-gc="${esc(x.name)}">${esc(x.name)}</button>`).join("")
     || `<span>이 지역에는 등록된 골프장이 없습니다.</span>`;
