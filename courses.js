@@ -223,6 +223,7 @@ SG아름다운|충남|(041)536-8132|https://www.arumdaunresort.com/
 아난티남해|경남||
 다이아몬드CC|경남|055-392-0777|https://www.diamondcc.co.kr/
 진해신항CC|경남||
+밀양에스파크CC|경남|055-353-5513|https://www.s-parkresort.co.kr/
 라비돌CC|경기||
 360도CC|경기||
 신라CC|경기||
