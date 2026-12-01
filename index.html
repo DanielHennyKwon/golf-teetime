@@ -161,8 +161,8 @@ const DIR = window.GOLF_COURSES || [];
 const TEL = {};  // 확인된 번호만 넣습니다. 나머지는 직접 저장
 const BOOK = {"경주CC":"https://www.kyongjugolf.co.kr/Reservation/Reservation.aspx"};
 const info = name => { const d = DIR.find(x=>x.name===name) || {};
-  return {name, region: d.sido ? d.sido+" "+d.sgg : "직접 추가", type: d.type || "",
-    book: BOOK[name] || ""}; };  // 확인된 골프장 자체 예약 페이지만 넣습니다
+  return {name, region: d.sido ? d.sido + (d.sgg ? " "+d.sgg : "") : "직접 추가", tel: d.tel || "",
+    book: BOOK[name] || d.url || ""}; };  // 확인된 골프장 자체 예약 페이지만 넣습니다
 
 /* 실제 빈 시간 자료: 수집기가 골프장 홈페이지(필요하면 로그인 후)에서 읽어 slots/<골프장>.json 으로 올립니다.
    형식: {"updated":"2026-12-01T12:00:00+09:00","slots":[{"date":"2026-12-03","time":"07:10","course":"동코스","part":"1부","fee":19,"players":4}]}
@@ -259,14 +259,15 @@ let meta = {}; try { meta = JSON.parse(store.get("teeMeta") || "{}"); } catch(e)
 const saveMeta = ()=> store.set("teeMeta", JSON.stringify(meta));
 let tool = "", toolMsg = "";
 const naverOf = n => "https://m.search.naver.com/search.naver?query="+encodeURIComponent(n+" 티타임");
-const telOf = n => (meta[n]||{}).tel || TEL[n] || "";
+const telOf = n => (meta[n]||{}).tel || TEL[n] || info(n).tel;
+const dialOf = t => t.split(/[\/~,]/)[0].replace(/[^0-9+]/g,"");
 const urlOf = n => (meta[n]||{}).url || info(n).book;  // 자체 홈페이지 없으면 ""
 const naverBook = n => "https://m.search.naver.com/search.naver?query="+encodeURIComponent(n+" 골프 예약");
 function toolHTML(c){
   const n = c.name, msg = toolMsg ? `<p class="msg">${esc(toolMsg)}</p>` : "";
   if (tool==="tel") { const t = telOf(n);
     return `<div class="tool">` + (t
-      ? `<div class="telno">${esc(t)}</div><div class="row"><a class="btn go" href="tel:${esc(t.replace(/[^0-9+]/g,""))}">통화하기</a><button type="button" data-act="editTel">번호 바꾸기</button></div>`
+      ? `<div class="telno">${esc(t)}</div><div class="row"><a class="btn go" href="tel:${esc(dialOf(t))}">통화하기</a><button type="button" data-act="editTel">번호 바꾸기</button></div>`
       : `<p class="note" style="margin:0 0 8px">등록된 예약 전화번호가 없습니다. 한 번 저장하면 다음부터 바로 보입니다.</p>`)
       + `<form class="row" data-form="tel" ${t?"hidden":""}><input name="tel" inputmode="tel" placeholder="예: 054-000-0000" value="${esc(t)}" style="flex:1 1 160px" aria-label="예약 전화번호"><button type="submit">저장</button>
          <a class="btn" href="https://search.naver.com/search.naver?query=${encodeURIComponent(n+" 예약 전화번호")}" target="_blank" rel="noopener">번호 찾기 ↗</a></form>${msg}</div>`; }
@@ -281,7 +282,7 @@ function toolHTML(c){
       <input name="id" placeholder="아이디" autocomplete="username" aria-label="아이디" required><input name="pw" type="password" placeholder="비밀번호" autocomplete="current-password" aria-label="비밀번호" required></div>
       <div class="row"><button type="submit">암호화해서 저장</button></div></form>`;
     const go = u
-      ? `<div class="row"><a class="btn go" href="${esc(u)}" target="_blank" rel="noopener">골프장 예약 페이지 열기 ↗</a><button type="button" data-act="editUrl">주소 바꾸기</button></div>`
+      ? `<div class="row"><a class="btn go" href="${esc(u)}" target="_blank" rel="noopener">${(meta[n]||{}).url || BOOK[n] ? "골프장 예약 페이지 열기" : "골프장 홈페이지 열기 (예약 메뉴)"} ↗</a><button type="button" data-act="editUrl">주소 바꾸기</button></div>`
       : `<p class="note" style="margin:10px 0 0">이 골프장의 자체 홈페이지 주소가 아직 등록되지 않아 네이버로 연결합니다. 홈페이지 주소를 아래에 한 번 저장하시면 다음부터 홈페이지로 바로 갑니다.</p>
          <div class="row"><a class="btn go" href="${esc(naverBook(n))}" target="_blank" rel="noopener">N 네이버에서 예약 ↗</a></div>`;
     return `<div class="tool">${cred}${go}
